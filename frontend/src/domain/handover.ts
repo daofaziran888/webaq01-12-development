@@ -1,5 +1,6 @@
 import { listRows, saveRows } from '@/data/local-store'
 import type { EntryRow } from '@/data/types'
+import { patrolAvailability, isSameDevice, PATROL_DEVICE_FIELD } from './calibration-flow'
 
 export const MODULE = 'handover'
 export const ENTITY = '班次交班'
@@ -79,4 +80,46 @@ export function generateHandoverPatrolReminder(handoverRow: EntryRow): { message
       : '无超期设备，按常规路径巡查',
     affectedDevices: overdueDevices.length,
   }
+}
+
+/**
+ * 接班后从原交班事项解析涉及的设备编号（待办事项里出现的设备编号）。
+ */
+export function devicesFromHandoverTodo(handoverRow: EntryRow): string[] {
+  const todo = String(handoverRow['待办事项'] || '')
+  const codes: string[] = []
+  for (const device of listRows('device')) {
+    const code = String(device['设备编号'] || '')
+    if (code && todo.includes(code)) codes.push(code)
+  }
+  return [...new Set(codes)]
+}
+
+/**
+ * 接班视角：原交班安排的每条巡检此刻能办哪一项。
+ * 已完成的巡检照常查回；未开始的巡检按设备核查结论与暂停状态给出可办项。
+ */
+export function actionablePatrolsAfterHandover(handoverRow: EntryRow): Array<{
+  patrol: EntryRow
+  deviceCode: string
+  available: boolean
+  reason: string
+  finished: boolean
+}> {
+  const deviceCodes = devicesFromHandoverTodo(handoverRow)
+  const patrols = listRows('patrol').filter((patrol) => {
+    const linked = String(patrol[PATROL_DEVICE_FIELD] || '')
+    return deviceCodes.some((code) => isSameDevice(code, linked))
+  })
+  return patrols.map((patrol) => {
+    const finished = patrol.status === '已确认'
+    const state = patrolAvailability(patrol)
+    return {
+      patrol,
+      deviceCode: String(patrol[PATROL_DEVICE_FIELD] || ''),
+      available: finished ? false : state.available,
+      reason: finished ? '巡检已完成，结果可查回' : state.reason,
+      finished,
+    }
+  })
 }

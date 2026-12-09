@@ -79,14 +79,14 @@ describe('water 水质超标 → alert 报警', () => {
 
   it('isWaterExceeding 正确判断超标', async () => {
     const { isWaterExceeding } = await import('@/domain/water')
-    const exceeded = isWaterExceeding({ 溶解氧值: '3.0', 浊度读数: '5.0' } as EntryRow)
+    const exceeded = isWaterExceeding({ 溶解氧值: '3.0', 浊度读数: '5.0' } as unknown as EntryRow)
     expect(exceeded.overall).toBe(true)
     expect(exceeded.dissolved).toBe(true)
   })
 
   it('isWaterExceeding 正常值不超标', async () => {
     const { isWaterExceeding } = await import('@/domain/water')
-    const ok = isWaterExceeding({ 溶解氧值: '8.0', 浊度读数: '5.0' } as EntryRow)
+    const ok = isWaterExceeding({ 溶解氧值: '8.0', 浊度读数: '5.0' } as unknown as EntryRow)
     expect(ok.overall).toBe(false)
   })
 
@@ -146,13 +146,13 @@ describe('noise/air 监测 → alert 报警', () => {
 
   it('noise isNoiseExceeding 检测超标', async () => {
     const { isNoiseExceeding } = await import('@/domain/noise')
-    expect(isNoiseExceeding({ 分贝读数: '85' } as EntryRow)).toBe(true)
-    expect(isNoiseExceeding({ 分贝读数: '50' } as EntryRow)).toBe(false)
+    expect(isNoiseExceeding({ 分贝读数: '85' } as unknown as EntryRow)).toBe(true)
+    expect(isNoiseExceeding({ 分贝读数: '50' } as unknown as EntryRow)).toBe(false)
   })
 
   it('air isAirExceeding 检测超标', async () => {
     const { isAirExceeding } = await import('@/domain/air')
-    const result = isAirExceeding({ 二氧化硫: '0.8', 氮氧化物: '0.1' } as EntryRow)
+    const result = isAirExceeding({ 二氧化硫: '0.8', 氮氧化物: '0.1' } as unknown as EntryRow)
     expect(result.overall).toBe(true)
     expect(result.so2).toBe(true)
     expect(result.nox).toBe(false)
@@ -213,13 +213,13 @@ describe('flow 流量测定 → water/sediment 关联', () => {
 
   it('calculateFlowRate 正确计算流量', async () => {
     const { calculateFlowRate } = await import('@/domain/flow')
-    const rate = calculateFlowRate({ 流速读数: '2.5', 过流面积: '10.0' } as EntryRow)
+    const rate = calculateFlowRate({ 流速读数: '2.5', 过流面积: '10.0' } as unknown as EntryRow)
     expect(rate).toBe(25.0)
   })
 
   it('calculateFlowRate 非数值返回 null', async () => {
     const { calculateFlowRate } = await import('@/domain/flow')
-    expect(calculateFlowRate({ 流速读数: 'abc', 过流面积: '10.0' } as EntryRow)).toBeNull()
+    expect(calculateFlowRate({ 流速读数: 'abc', 过流面积: '10.0' } as unknown as EntryRow)).toBeNull()
   })
 
   it('sectionMonitoringSnapshot 返回完整数据', async () => {
@@ -474,7 +474,7 @@ describe('device 设备 → calibration + handover', () => {
   it('isMaintenanceOverdue 检测过期设备', async () => {
     const { isMaintenanceOverdue } = await import('@/domain/device')
     const pastDate = '2020-01-01'
-    expect(isMaintenanceOverdue({ 下次维护: pastDate } as EntryRow)).toBe(true)
+    expect(isMaintenanceOverdue({ 下次维护: pastDate } as unknown as EntryRow)).toBe(true)
   })
 
   it('getCalibrationsForDevice 可以查到关联核查', async () => {
@@ -717,8 +717,8 @@ describe('sediment 底泥 → flow/soil', () => {
 
   it('isSedimentThicknessHigh 检测异常泥层', async () => {
     const { isSedimentThicknessHigh } = await import('@/domain/sediment')
-    expect(isSedimentThicknessHigh({ 泥层厚度: '80' } as EntryRow)).toBe(true)
-    expect(isSedimentThicknessHigh({ 泥层厚度: '20' } as EntryRow)).toBe(false)
+    expect(isSedimentThicknessHigh({ 泥层厚度: '80' } as unknown as EntryRow)).toBe(true)
+    expect(isSedimentThicknessHigh({ 泥层厚度: '20' } as unknown as EntryRow)).toBe(false)
   })
 
   it('getFlowForSedimentSection 可以查到关联', async () => {
@@ -743,8 +743,8 @@ describe('soil 土壤检测 → sediment/lab', () => {
 
   it('isSoilHeavyMetalExceeding 检测重金属超标', async () => {
     const { isSoilHeavyMetalExceeding } = await import('@/domain/soil')
-    expect(isSoilHeavyMetalExceeding({ 重金属: '150' } as EntryRow)).toBe(true)
-    expect(isSoilHeavyMetalExceeding({ 重金属: '50' } as EntryRow)).toBe(false)
+    expect(isSoilHeavyMetalExceeding({ 重金属: '150' } as unknown as EntryRow)).toBe(true)
+    expect(isSoilHeavyMetalExceeding({ 重金属: '50' } as unknown as EntryRow)).toBe(false)
   })
 
   it('getSoilBySedimentSection 可以查到关联', async () => {

@@ -253,3 +253,18 @@ h2 {
 }
 .status-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 10px; font-size: 12px; color: var(--muted); }
 .legend-item { background: #eef2f7; border-radius: 999px; padding: 2px 10px; }
+/* 跨模块关联面板 */
+.cross-panel { border: 1px solid var(--border); border-radius: 8px; background: #f8fafc; padding: 12px; margin-bottom: 12px; }
+.cross-panel h4 { margin: 0 0 8px; font-size: 14px; }
+.cross-loading { color: var(--muted); font-weight: 400; font-size: 12px; }
+.cross-section { margin-bottom: 10px; }
+.cross-section h5 { margin: 0 0 6px; font-size: 13px; }
+.data-table.compact th, .data-table.compact td { padding: 5px 8px; font-size: 12px; }
+.cross-empty { color: var(--muted); font-size: 12px; margin: 4px 0; }
+.side-effect-note { color: #1d4ed8; }
+/* 设备复核 / 巡检可办项标记 */
+.tag-ok { color: #15803d; font-weight: 600; }
+.tag-block { color: #b42318; font-weight: 600; }
+tr.row-frozen { background: #fef2f2; }
+.pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.pager .btn:disabled { opacity: 0.5; cursor: not-allowed; }

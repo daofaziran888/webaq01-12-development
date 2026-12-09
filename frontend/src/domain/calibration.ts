@@ -1,5 +1,12 @@
 import { listRows, saveRows } from '@/data/local-store'
 import type { EntryRow } from '@/data/types'
+import {
+  completeCalibrationReview,
+  createAlertForCalibration,
+  devicesForCalibration,
+  isAbnormalResult,
+  writeReviewToDevices,
+} from './calibration-flow'
 
 export const MODULE = 'calibration'
 export const ENTITY = '标样核查'
@@ -31,13 +38,11 @@ export function domainSnapshot(rows: EntryRow[]) {
   }
 }
 
-// === 跨模块业务逻辑 ===
+// === 跨模块业务逻辑（实现集中在 calibration-flow，此处保留领域入口） ===
 
 /** 获取标样关联的监测设备（消费者：calibration→device） */
 export function getDeviceForCalibration(calCode: string): EntryRow[] {
-  return listRows('device').filter((r) =>
-    String(r['设备编号']).includes(calCode.substring(4, 8))
-  )
+  return devicesForCalibration(calCode)
 }
 
 /** 获取标样关联的样品流转（消费者：calibration→transfer） */
@@ -47,38 +52,37 @@ export function getTransferForCalibration(calCode: string): EntryRow[] {
   )
 }
 
-/** 核查结果异常时触发报警（写入者：calibration→alert） */
+/** 核查结果异常时触发报警（写入者：calibration→alert，同核查重复确认幂等） */
 export function checkCalibrationAndAlert(calRow: EntryRow): EntryRow | null {
-  const result = String(calRow['核查结果'] || '')
-  if (!result.includes('异常') && !result.includes('不合格') && !result.includes('偏差')) return null
-  const alertRows = listRows('alert')
-  const id = Math.max(0, ...alertRows.map((r) => Number(r.id) || 0)) + 1
-  const alert: EntryRow = {
-    id,
-    status: '草稿',
-    pending: true,
-    abnormal: true,
-    监测项目: `标样核查-${calRow['标样编号']}`,
-    超标倍数: `核查结果：${result}（标样浓度：${calRow['标样浓度']}）`,
-    通知对象: String(calRow['负责人'] || '质控主管'),
-    登记编号: `ALRT-${String(id).padStart(4, '0')}`,
-    负责人: String(calRow['负责人'] || '系统'),
-    生效版本: `v1.${id}`,
-    附注: `由标样核查#${calRow.id}触发`,
-  }
-  saveRows('alert', [...alertRows, alert])
-  return alert
+  return createAlertForCalibration(calRow).alert
 }
 
-/** 核查确认后更新设备校准状态通知（写入者：calibration→device 反馈） */
-export function updateDeviceOnCalibration(caLRow: EntryRow): { deviceCount: number; message: string } {
-  const devices = getDeviceForCalibration(String(caLRow['标样编号']))
+/**
+ * 核查确认后把办理依据回写设备台账（写入者：calibration→device 反馈）。
+ * 结论、办理时间、使用资格都落到设备记录上，下一班凭设备编号即可查回。
+ */
+export function updateDeviceOnCalibration(calRow: EntryRow): { deviceCount: number; message: string } {
+  const { devices } = writeReviewToDevices(calRow)
   return {
     deviceCount: devices.length,
     message: devices.length > 0
-      ? `关联设备 ${devices.map((d) => d['设备编号']).join('、')} 已完成备查`
+      ? `关联设备 ${devices.map((d) => d['设备编号']).join('、')} 已完成备查并回写核查结论`
       : '无关联设备',
   }
+}
+
+/** 确认一份标样核查的完整编排：幂等报警 + 台账回写 + 巡检冲突标记 */
+export function confirmCalibration(calRow: EntryRow) {
+  const result = completeCalibrationReview(calRow)
+  // 办理时点同时落到核查记录自身，便于后续追溯
+  const rows = listRows(MODULE)
+  const index = rows.findIndex((row) => Number(row.id) === Number(calRow.id))
+  if (index >= 0) {
+    const next = [...rows]
+    next[index] = { ...next[index], 核查办理时间: result.reviewedAt }
+    saveRows(MODULE, next)
+  }
+  return result
 }
 
 /** 标样核查完成率统计（转换者：calibration→按状态聚合） */
@@ -92,3 +96,5 @@ export function calibrationCompletionRate(): { total: number; completed: number;
     rate: recs.length > 0 ? completed / recs.length : 0,
   }
 }
+
+export { isAbnormalResult }

@@ -1,5 +1,17 @@
 import { listRows, saveRows } from '@/data/local-store'
 import type { EntryRow } from '@/data/types'
+import {
+  calibrationsForDevice,
+  canDeviceEnterPatrol,
+  deviceUsageStatus,
+  reviewDevice,
+  reviewTimelineForDevice,
+  traceByDeviceCode,
+  DEVICE_REVIEW_AT_FIELD,
+  DEVICE_REVIEW_CAL_FIELD,
+  DEVICE_REVIEW_FIELD,
+  DEVICE_USAGE_FIELD,
+} from './calibration-flow'
 
 export const MODULE = 'device'
 export const ENTITY = '监测设备'
@@ -44,9 +56,7 @@ export function isMaintenanceOverdue(deviceRow: EntryRow): boolean {
 
 /** 获取设备关联的标样核查记录（消费者：device→calibration） */
 export function getCalibrationsForDevice(deviceCode: string): EntryRow[] {
-  return listRows('calibration').filter((r) =>
-    String(r['标样编号']).includes(deviceCode.substring(0, 5))
-  )
+  return calibrationsForDevice(deviceCode)
 }
 
 /** 设备到期时自动生成班次交班待办（写入者：device→handover） */
@@ -70,3 +80,16 @@ export function createHandoverTodoForOverdueDevice(deviceRow: EntryRow): void {
   saveRows('handover', [...handoverRows, todo])
 }
 
+// === 标样复核回写后的设备台账能力 ===
+
+export {
+  reviewDevice,
+  reviewTimelineForDevice,
+  traceByDeviceCode,
+  canDeviceEnterPatrol,
+  deviceUsageStatus,
+  DEVICE_REVIEW_AT_FIELD,
+  DEVICE_REVIEW_CAL_FIELD,
+  DEVICE_REVIEW_FIELD,
+  DEVICE_USAGE_FIELD,
+}

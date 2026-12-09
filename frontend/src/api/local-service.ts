@@ -2,6 +2,7 @@ import { MODULE_BY_KEY } from '@/data/modules'
 import { allRows, listRows, resetRows, saveRows } from '@/data/local-store'
 import type { ActionResult, EntryRow, ModuleMeta, OverviewResult, PageResult } from '@/data/types'
 import { domainFor } from '@/domain'
+import { logRequest, patrolAvailability } from '@/domain/calibration-flow'
 
 // 会写进数据的「往回走」动作：命中就把这条记录标成异常态，看板上能一眼看出来。
 const NEGATIVE_ACTIONS = ['撤回', '撤销', '作废', '拒绝', '驳回', '停用', '忽略', '下线', '回滚']
@@ -66,6 +67,14 @@ export function runAction(key: string, id: number, action: string): ActionResult
       return { ok: false, message: hold.message }
     }
   }
+  // 巡检（巡查路径）入口：设备核查异常被冻结或巡检已暂停复核时，不能再按原安排办理
+  if (key === 'patrol' && action !== '撤回记录') {
+    const availability = patrolAvailability(rows[index])
+    if (!availability.available) {
+      return { ok: false, message: `当前不可办理：${availability.reason}` }
+    }
+  }
+  logRequest(key, action, id)
   const lastStatus = meta.statuses[meta.statuses.length - 1]
   const updated: EntryRow = {
     ...rows[index],
